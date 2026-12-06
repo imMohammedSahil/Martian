@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/martian_banner.jpg" alt="MARTIAN Banner" width="100%" />
+  <img src="docs/martian_banner.png" alt="MARTIAN Banner" width="100%" />
 </p>
 
 # MARTIAN: Cinematic Space Sequence Engine
