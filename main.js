@@ -81,6 +81,49 @@ const timeline = document.getElementById('timeline');
 const timeDisplay = document.getElementById('time-display');
 const actLabel = document.getElementById('act-label');
 const camModeBtn = document.getElementById('cam-mode-btn');
+const downloadBtn = document.getElementById('download-btn');
+
+let isRecording = false;
+let mediaRecorder = null;
+let recordedChunks = [];
+
+downloadBtn.addEventListener('click', () => {
+  if (isRecording) return;
+  const stream = renderer.domElement.captureStream(60);
+  const mimeType = MediaRecorder.isTypeSupported('video/mp4')
+    ? 'video/mp4'
+    : 'video/webm;codecs=vp9';
+  const ext = mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+
+  recordedChunks = [];
+  mediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8000000 });
+  mediaRecorder.ondataavailable = (e) => {
+    if (e.data.size > 0) recordedChunks.push(e.data);
+  };
+  mediaRecorder.onstop = () => {
+    const blob = new Blob(recordedChunks, { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mars_approach_01.${ext}`;
+    a.click();
+    URL.revokeObjectURL(url);
+    isRecording = false;
+    downloadBtn.textContent = "⬇ DOWNLOAD MP4";
+    downloadBtn.disabled = false;
+  };
+
+  isFreeCam = false;
+  camModeBtn.classList.remove('active');
+  camModeBtn.textContent = "FREE CAM";
+  currentTime = 0.0;
+  isPlaying = true;
+  playBtn.textContent = "❚❚ PAUSE";
+  isRecording = true;
+  downloadBtn.textContent = "● RECORDING...";
+  downloadBtn.disabled = true;
+  mediaRecorder.start();
+});
 
 playBtn.addEventListener('click', () => {
   isPlaying = !isPlaying;
@@ -149,7 +192,14 @@ function animate() {
   if (isPlaying) {
     currentTime += delta;
     if (currentTime > duration) {
-      currentTime = 0.0;
+      if (isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        isPlaying = false;
+        playBtn.textContent = "▶ PLAY";
+        currentTime = duration;
+      } else {
+        currentTime = 0.0;
+      }
     }
     timeline.value = currentTime.toFixed(2);
   }
